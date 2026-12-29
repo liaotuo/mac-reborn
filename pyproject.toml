@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mac-reborn"
+version = "0.1.0"
+description = "Zero-dependency macOS environment scanner that generates an AI-Agent-executable bootstrap blueprint for rebuilding your Mac from scratch."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+  {name = "lt", email = "lt@youchai.me"}
+]
+keywords = ["macos", "dotfiles", "bootstrap", "backup", "ai-agent", "brewfile", "dev-environment"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Environment :: MacOS X",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: System :: Systems Administration",
+  "Topic :: Utilities",
+]
+
+[project.scripts]
+mac-reborn = "mac_reborn.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/liaotuo/mac-reborn"
+Repository = "https://github.com/liaotuo/mac-reborn"
+Issues = "https://github.com/liaotuo/mac-reborn/issues"
+
+[tool.setuptools.packages.find]
+include = ["mac_reborn*"]

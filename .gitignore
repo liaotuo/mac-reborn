@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.DS_Store
+.pytest_cache/
+.venv/
+
+# Never commit personal scan outputs to the public tool repo
+blueprint/
+mac-blueprint/
+reborn-output/
+*.age
+*.gpg
