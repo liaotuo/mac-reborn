@@ -84,6 +84,25 @@ python3 -m mac_reborn diff ~/mac-blueprint-old/manifest.json ~/mac-blueprint/man
 | **Dotfiles & LaunchAgents** | Sanitized dotfiles, small text scripts (`~/bin`, `~/scripts`, `~/.local/bin`), AI skills symlinks, sanitized custom `~/Library/LaunchAgents` | Binary tools, `.npmrc`/`.netrc`, browser caches |
 | **Secrets** | **Paths & filenames ONLY** (`~/.ssh`, `~/.kube`, `~/.aliyun`, `~/.aws`, workspace `.env*`, `.p12`/`.keystore`/`.pem`, Clash subscriptions) | **Secret file contents are NEVER read or written** |
 
+### Customize with `.mac-reborn.yml` (Optional)
+
+Create `~/.config/mac-reborn.yml` (or pass `-c <path>`) to export extra configs, drop obsolete apps/scripts, or add post-clone setup hooks:
+
+```yaml
+extra_configs:
+  - ~/.config/git/ignore
+ignore_apps:
+  - OldUnusedApp.app
+ignore_scripts:
+  - legacy-backup.sh
+ignore_launch_agents:
+  - com.old.daemon
+post_steps:
+  - repo: ~/Workspace/gemini-host-bridge
+    command: bash install.sh
+    note: Register LaunchAgent daemon
+```
+
 ### Audit Your Blueprint Before Committing
 
 Run a built-in security & hygiene audit (checks for leaked tokens, private keys, Clash proxy secrets, forbidden files, and trailing whitespace):

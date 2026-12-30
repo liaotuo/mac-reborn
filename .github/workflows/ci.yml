@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Live read-only scan, strict audit & verify.sh syntax check
+        run: |
+          python3 -m mac_reborn scan -o /tmp/ci-blueprint
+          python3 -m mac_reborn audit /tmp/ci-blueprint --strict
+          bash -n /tmp/ci-blueprint/verify.sh
+          python3 -m mac_reborn diff /tmp/ci-blueprint/manifest.json /tmp/ci-blueprint/manifest.json

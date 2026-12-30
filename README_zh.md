@@ -73,6 +73,25 @@ python3 -m mac_reborn diff ~/mac-blueprint-old/manifest.json ~/mac-blueprint/man
 | **配置与自启** | 脱敏 dotfiles、小体积用户脚本、AI Skills 软链、脱敏非厂商 `LaunchAgents` | 二进制工具、`.npmrc`/`.netrc`、浏览器缓存 |
 | **敏感与凭据** | **仅记录路径与文件名**（`~/.ssh`、`~/.kube`、`~/.aliyun`、工作区 `.env*`、`.p12`/`.keystore`、Clash 订阅配置） | **绝不打开或读取任何密钥文件内容** |
 
+### 可选自定义规则（`~/.config/mac-reborn.yml`）
+
+创建 `~/.config/mac-reborn.yml`（或传入 `-c <路径>`），可额外导出自定义配置、屏蔽旧脚本/旧 App，或登记仓库克隆后的装配命令：
+
+```yaml
+extra_configs:
+  - ~/.config/git/ignore
+ignore_apps:
+  - OldUnusedApp.app
+ignore_scripts:
+  - legacy-backup.sh
+ignore_launch_agents:
+  - com.old.daemon
+post_steps:
+  - repo: ~/Workspace/gemini-host-bridge
+    command: bash install.sh
+    note: 注册 LaunchAgent 守护进程
+```
+
 提交前运行内置安全与规范审计（检测 Token、私钥、Clash 节点凭据残留与尾随空格）：
 
 ```bash

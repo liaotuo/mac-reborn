@@ -19,6 +19,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         repo_max_depth=args.max_depth,
         include_preferences=not args.no_preferences,
         export_configs=not args.no_export_configs,
+        config_path=Path(args.config) if args.config else None,
     )
 
     out_dir = Path(args.output).expanduser().resolve()
@@ -37,7 +38,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     print(f"mac-reborn v{__version__} — blueprint generated at: {out_dir}")
     print(
         f"  Packages : {len(brew['formulae_leaves'])} brew leaves, "
-        f"{len(brew['casks'])} casks, {len(pkgs['applications'])} apps"
+        f"{len(brew['casks'])} casks, {len(pkgs['applications'])} apps, "
+        f"{len(pkgs.get('input_methods', []))} input methods"
     )
     print(
         f"  Repos    : {repos['count']} git repos "
@@ -150,6 +152,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-export-configs",
         action="store_true",
         help="Do not export sanitized copies of dotfiles, personal scripts, and custom LaunchAgents to configs/",
+    )
+    scan_p.add_argument(
+        "-c",
+        "--config",
+        help="Optional user rules file (.mac-reborn.yml or .json) for extra_configs, ignore lists, and post_steps",
     )
     scan_p.set_defaults(func=_cmd_scan)
 

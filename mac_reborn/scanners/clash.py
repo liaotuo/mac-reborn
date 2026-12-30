@@ -115,6 +115,20 @@ def _sanitize_clash_text(text: str, home: Path, *, redact_urls: bool = False) ->
     return "\n".join(out_lines) + trailing, count + extra
 
 
+def _extract_clash_port(text: str) -> int | None:
+    """Extract `mixed-port` (preferred) or `port` integer from Clash config.yaml."""
+    mixed: int | None = None
+    http_port: int | None = None
+    for line in text.splitlines():
+        m_mix = re.match(r"^\s*mixed-port\s*:\s*(\d+)\s*$", line)
+        if m_mix:
+            mixed = int(m_mix.group(1))
+        m_http = re.match(r"^\s*port\s*:\s*(\d+)\s*$", line)
+        if m_http:
+            http_port = int(m_http.group(1))
+    return mixed or http_port
+
+
 def scan_clash(home: Path | None = None, *, export_configs: bool = True) -> dict[str, Any]:
     """Scan Clash Verge Rev / Mihomo / ClashX custom rules, scripts, and DNS configs.
 
@@ -136,6 +150,7 @@ def scan_clash(home: Path | None = None, *, export_configs: bool = True) -> dict
         client_info: dict[str, Any] = {
             "client": client_name,
             "path": portable_path(base, home=raw_home),
+            "mixed_port": None,
             "safe_rule_files": [],
             "subscriptions_or_node_profiles": [],
         }
@@ -146,9 +161,11 @@ def scan_clash(home: Path | None = None, *, export_configs: bool = True) -> dict
                 fpath = base / fname
                 if fpath.is_file() and fpath.stat().st_size <= MAX_CLASH_FILE_BYTES:
                     client_info["safe_rule_files"].append(portable_path(fpath, home=raw_home))
-                    if export_configs:
-                        try:
-                            raw = fpath.read_text(encoding="utf-8")
+                    try:
+                        raw = fpath.read_text(encoding="utf-8")
+                        if fname == "config.yaml":
+                            client_info["mixed_port"] = _extract_clash_port(raw)
+                        if export_configs:
                             clean, rcount = _sanitize_clash_text(raw, raw_home)
                             exported_configs.append(
                                 {
@@ -160,8 +177,8 @@ def scan_clash(home: Path | None = None, *, export_configs: bool = True) -> dict
                                     "content": clean,
                                 }
                             )
-                        except (OSError, UnicodeDecodeError):
-                            pass
+                    except (OSError, UnicodeDecodeError):
+                        pass
 
             # 2. profiles.yaml metadata
             profiles_dir = base / "profiles"
@@ -259,8 +276,10 @@ def scan_clash(home: Path | None = None, *, export_configs: bool = True) -> dict
 
         clients.append(client_info)
 
+    primary_port = next((c["mixed_port"] for c in clients if c.get("mixed_port")), None)
     return {
         "detected": bool(clients),
+        "mixed_port": primary_port,
         "clients": clients,
         "sensitive_profiles": sensitive_profiles,
         "exported_configs": exported_configs,

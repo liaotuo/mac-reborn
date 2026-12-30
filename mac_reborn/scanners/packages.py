@@ -57,9 +57,74 @@ def _read_app_bundle_info(app_path: Path) -> dict[str, Any]:
     }
 
 
-def _scan_applications(app_dirs: list[Path], cask_names: set[str]) -> list[dict[str, Any]]:
+# Apple built-in apps in /Applications that come preinstalled with macOS
+BUILTIN_APPLE_BUNDLE_IDS = {
+    "com.apple.Safari",
+    "com.apple.Mail",
+    "com.apple.Notes",
+    "com.apple.Reminders",
+    "com.apple.Calendar",
+    "com.apple.Music",
+    "com.apple.TV",
+    "com.apple.Photos",
+    "com.apple.Maps",
+    "com.apple.Messages",
+    "com.apple.FaceTime",
+    "com.apple.Preview",
+    "com.apple.TextEdit",
+    "com.apple.Calculator",
+    "com.apple.Dictionary",
+    "com.apple.FontBook",
+    "com.apple.Home",
+    "com.apple.News",
+    "com.apple.Podcasts",
+    "com.apple.Stocks",
+    "com.apple.VoiceMemos",
+    "com.apple.Weather",
+    "com.apple.Books",
+    "com.apple.AppStore",
+    "com.apple.SystemSettings",
+    "com.apple.Passwords",
+}
+
+
+def _scan_input_methods(home: Path) -> list[dict[str, Any]]:
+    """Scan third-party macOS Input Methods in /Library/Input Methods and ~/Library/Input Methods."""
+    methods: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for directory in (Path("/Library/Input Methods"), home / "Library" / "Input Methods"):
+        if not directory.is_dir():
+            continue
+        try:
+            entries = sorted(directory.iterdir(), key=lambda p: p.name.lower())
+        except OSError:
+            continue
+        for entry in entries:
+            if not entry.name.endswith(".app") or not entry.is_dir() or entry.name in seen:
+                continue
+            seen.add(entry.name)
+            info = _read_app_bundle_info(entry)
+            if info.get("bundle_id") and str(info["bundle_id"]).startswith("com.apple."):
+                continue
+            methods.append(
+                {
+                    "name": entry.name,
+                    "bundle_id": info.get("bundle_id"),
+                    "version": info.get("version"),
+                    "location": str(directory),
+                }
+            )
+    return methods
+
+
+def _scan_applications(
+    app_dirs: list[Path],
+    cask_names: set[str],
+    ignore_apps: set[str] | None = None,
+) -> list[dict[str, Any]]:
     apps: list[dict[str, Any]] = []
     seen: set[str] = set()
+    ignored = {a.lower() for a in (ignore_apps or set())}
     normalized_casks = {c.lower().replace("-", "").replace("_", "") for c in cask_names}
 
     for directory in app_dirs:
@@ -72,10 +137,12 @@ def _scan_applications(app_dirs: list[Path], cask_names: set[str]) -> list[dict[
         for entry in entries:
             if not entry.name.endswith(".app") or not entry.is_dir():
                 continue
-            if entry.name in seen:
+            if entry.name in seen or entry.name.lower() in ignored or entry.stem.lower() in ignored:
                 continue
             seen.add(entry.name)
             info = _read_app_bundle_info(entry)
+            if info.get("bundle_id") in BUILTIN_APPLE_BUNDLE_IDS:
+                continue
             stem_norm = entry.stem.lower().replace(" ", "").replace("-", "").replace("_", "")
             if info["app_store_receipt"]:
                 source = "app_store"
@@ -91,8 +158,12 @@ def _scan_applications(app_dirs: list[Path], cask_names: set[str]) -> list[dict[
     return apps
 
 
-def scan_packages(home: Path | None = None) -> dict[str, Any]:
-    """Scan Homebrew taps/formulae/casks, Brewfile dump, mas apps, and /Applications."""
+def scan_packages(
+    home: Path | None = None,
+    *,
+    ignore_apps: list[str] | None = None,
+) -> dict[str, Any]:
+    """Scan Homebrew taps/formulae/casks, Brewfile dump, mas apps, /Applications, and Input Methods."""
     home_dir = (home or Path.home()).resolve()
     brew_available = command_exists("brew")
 
@@ -130,7 +201,8 @@ def scan_packages(home: Path | None = None) -> dict[str, Any]:
                     mas_apps.append({"id": parts[0], "name": parts[1].strip()})
 
     app_dirs = [Path("/Applications"), home_dir / "Applications"]
-    applications = _scan_applications(app_dirs, set(casks))
+    applications = _scan_applications(app_dirs, set(casks), set(ignore_apps or []))
+    input_methods = _scan_input_methods(home_dir)
 
     return {
         "homebrew": {
@@ -142,4 +214,5 @@ def scan_packages(home: Path | None = None) -> dict[str, Any]:
         },
         "mas_apps": mas_apps,
         "applications": applications,
+        "input_methods": input_methods,
     }

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import plistlib
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,7 @@ from mac_reborn.redaction import (
     portable_path,
     redact_command_args,
     redact_env_map,
+    redact_json_data,
     redact_text_content,
 )
 
@@ -90,11 +92,17 @@ def _sanitize_plist_dict(data: dict[str, Any], home: Path) -> tuple[dict[str, An
     return cleaned, redacted_count
 
 
-def collect_exportable_configs(home: Path | None = None) -> list[dict[str, Any]]:
-    """Collect sanitized text copies of dotfiles, personal scripts, and custom LaunchAgents.
+def collect_exportable_configs(
+    home: Path | None = None,
+    *,
+    extra_configs: list[str] | None = None,
+    ignore_scripts: list[str] | None = None,
+    ignore_launch_agents: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Collect sanitized text copies of dotfiles, personal scripts, custom LaunchAgents, and user extra_configs.
 
     Returns a list of entries with keys:
-      - category: "dotfile" | "script" | "launch_agent"
+      - category: "dotfile" | "script" | "launch_agent" | "custom"
       - source_path: portable source path (e.g. "~/.zshrc")
       - export_relpath: relative path inside `<out_dir>/configs/`
       - redacted_lines: number of redacted lines/fields
@@ -103,6 +111,8 @@ def collect_exportable_configs(home: Path | None = None) -> list[dict[str, Any]]
     """
     raw_home = (home or Path.home()).expanduser()
     home_dir = raw_home.resolve()
+    ignored_scripts = {s.lower() for s in (ignore_scripts or [])}
+    ignored_agents = {a.lower() for a in (ignore_launch_agents or [])}
     exported: list[dict[str, Any]] = []
 
     # 1. Safe dotfiles
@@ -137,7 +147,7 @@ def collect_exportable_configs(home: Path | None = None) -> list[dict[str, Any]]
         except OSError:
             continue
         for entry in entries:
-            if entry.name.startswith("."):
+            if entry.name.startswith(".") or entry.name.lower() in ignored_scripts:
                 continue
             if not _is_safe_text_file(entry):
                 continue
@@ -166,17 +176,22 @@ def collect_exportable_configs(home: Path | None = None) -> list[dict[str, Any]]
             lower_name = plist_path.name.lower()
             if any(lower_name.startswith(prefix) for prefix in VENDOR_LAUNCHAGENT_PREFIXES):
                 continue
+            if lower_name in ignored_agents or plist_path.stem.lower() in ignored_agents:
+                continue
             try:
                 with plist_path.open("rb") as fh:
                     data = plistlib.load(fh)
                 if not isinstance(data, dict):
+                    continue
+                label = str(data.get("Label") or plist_path.stem).lower()
+                if label in ignored_agents:
                     continue
                 sanitized_dict, count = _sanitize_plist_dict(data, home=raw_home)
                 xml_bytes = plistlib.dumps(sanitized_dict, fmt=plistlib.FMT_XML, sort_keys=True)
                 exported.append(
                     {
                         "category": "launch_agent",
-                        "source_path": portable_path(plist_path, home=home_dir),
+                        "source_path": portable_path(plist_path, home=raw_home),
                         "export_relpath": f"launchagents/{plist_path.name}",
                         "redacted_lines": count,
                         "executable": False,
@@ -185,5 +200,41 @@ def collect_exportable_configs(home: Path | None = None) -> list[dict[str, Any]]
                 )
             except Exception:
                 continue
+
+    # 4. User-specified extra_configs from .mac-reborn.yml
+    for raw_spec in extra_configs or []:
+        spec = raw_spec.strip()
+        if not spec:
+            continue
+        if spec.startswith("~/"):
+            p = home_dir / spec[2:]
+        else:
+            p = Path(spec).expanduser()
+            if not p.is_absolute():
+                p = home_dir / p
+        if not _is_safe_text_file(p):
+            continue
+        rel_portable = portable_path(p, home=raw_home)
+        rel_out = rel_portable.lstrip("~/").replace("..", "_").lstrip("/")
+        try:
+            raw_text = p.read_text(encoding="utf-8")
+            if p.suffix.lower() == ".json":
+                parsed = json.loads(raw_text)
+                sanitized_obj, count = redact_json_data(parsed, home=raw_home)
+                content = json.dumps(sanitized_obj, indent=2, ensure_ascii=False) + "\n"
+            else:
+                content, count = redact_text_content(raw_text, home=raw_home)
+            exported.append(
+                {
+                    "category": "custom",
+                    "source_path": rel_portable,
+                    "export_relpath": f"custom/{rel_out}",
+                    "redacted_lines": count,
+                    "executable": bool(p.stat().st_mode & 0o111),
+                    "content": content,
+                }
+            )
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            continue
 
     return exported

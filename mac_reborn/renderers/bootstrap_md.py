@@ -10,14 +10,17 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
     brew = pkgs.get("homebrew", {})
     mas_apps = pkgs.get("mas_apps", [])
     apps = pkgs.get("applications", [])
+    input_methods = pkgs.get("input_methods", [])
     runtimes = manifest.get("runtimes", {})
     repos_data = manifest.get("repos", {})
     repos = repos_data.get("repos", [])
     attention = repos_data.get("attention_needed", [])
     dotfiles = manifest.get("dotfiles", {})
     ai_editors = manifest.get("ai_and_editors", {})
+    browser_exts = manifest.get("browser_extensions", {})
     clash = manifest.get("clash", {})
     net_fonts = manifest.get("network_and_fonts", {})
+    post_steps = manifest.get("user_config", {}).get("post_steps", [])
     prefs = manifest.get("preferences", [])
 
     manual_apps = [a for a in apps if a.get("source_hint") == "manual_or_direct"]
@@ -35,9 +38,9 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
         "If you are an AI coding agent executing this blueprint on a fresh Mac, follow these rules:",
         "",
         "1. **Be idempotent:** Check whether each tool, package, repo, or symlink already exists before installing or modifying it.",
-        "2. **Respect `[HUMAN CHECKPOINT]` blocks:** Stop and ask the user whenever login, 2FA, macOS TCC permissions, `sudo`, or secret decryption is required. Never guess credentials.",
-        "3. **Report progress phase by phase:** Summarize what succeeded, what was skipped (already present), and what failed before moving to the next phase.",
-        "4. **Verify at the end:** Run `bash verify.sh` in this directory and fix or report every remaining gap.",
+        '2. **Track resumable progress:** Maintain `./reborn-progress.json` (`{"phases": {"0": "done", "0.5": "done", ...}, "skipped": [], "notes": []}`) after each phase so a reboot or new session resumes seamlessly.',
+        "3. **Respect `[HUMAN CHECKPOINT]` blocks:** Stop and ask the user whenever login, 2FA, macOS TCC permissions, `sudo`, or secret restoration is required. Never guess credentials.",
+        "4. **Verify phase by phase:** Run `bash verify.sh --phase <N>` after each phase and `bash verify.sh` at the end, reporting every remaining gap.",
         "",
         "## Source Machine Snapshot",
         "",
@@ -90,6 +93,42 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
                 "",
             ]
         )
+
+    if clash.get("detected"):
+        lines.extend(
+            [
+                "---",
+                "",
+                "## Phase 0.5 — Proxy & Clash Rules (Run Before Homebrew / Git Clone!)",
+                "",
+                "Set up your proxy client early so Homebrew, npm, uv, and GitHub clones run smoothly on the new Mac:",
+                "",
+            ]
+        )
+        for c in clash.get("clients", []):
+            lines.append(f"- Detected client: `{c['client']}` at `{c['path']}`")
+            if c.get("safe_rule_files"):
+                lines.append(
+                    f"  - Sanitized rule/script/DNS files exported to `configs/clash/` ({len(c['safe_rule_files'])} files)."
+                )
+            subs = c.get("subscriptions_or_node_profiles", [])
+            if subs:
+                lines.append(
+                    "  - `[HUMAN CHECKPOINT]` Re-import these subscriptions/local node profiles manually (URLs & node credentials are never exported): "
+                    + ", ".join(f"**{s['name']}** (`{s['type']}`)" for s in subs)
+                )
+        port = clash.get("mixed_port")
+        if port:
+            lines.extend(
+                [
+                    "",
+                    f"Once Clash is listening on port `{port}`, export shell proxy variables for the remaining phases:",
+                    "```bash",
+                    f"export http_proxy=http://127.0.0.1:{port} https_proxy=http://127.0.0.1:{port} all_proxy=socks5://127.0.0.1:{port}",
+                    "```",
+                ]
+            )
+        lines.append("")
 
     # Phase 1
     lines.extend(
@@ -151,6 +190,19 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
             usage = f" · last used `{app['last_used_at']}` ({app['usage_tier']})" if app.get("last_used_at") else ""
             feed = f" · update feed: {app['feed_url']}" if app.get("feed_url") else ""
             lines.append(f"- [ ] **{app['name']}**{ver}{bid}{usage}{feed}")
+        lines.append("")
+
+    if input_methods:
+        lines.extend(
+            [
+                "### Third-Party Input Methods (`/Library/Input Methods`)",
+                "",
+            ]
+        )
+        for im in input_methods:
+            ver = f" ({im['version']})" if im.get("version") else ""
+            bid = f" — `{im['bundle_id']}`" if im.get("bundle_id") else ""
+            lines.append(f"- [ ] **{im['name']}**{ver}{bid} (`{im['location']}`)")
         lines.append("")
 
     if stale_apps:
@@ -286,18 +338,12 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
     else:
         lines.extend(["No Git repositories were found in default workspace directories.", ""])
 
-    if clash.get("detected"):
-        lines.extend(["---", "", "## Phase 4.5 — Proxy & Clash Rules", ""])
-        for c in clash.get("clients", []):
-            lines.append(f"- Detected client: `{c['client']}` at `{c['path']}`")
-            if c.get("safe_rule_files"):
-                lines.append(f"  - Sanitized rule/script/DNS files exported to `configs/clash/` ({len(c['safe_rule_files'])} files).")
-            subs = c.get("subscriptions_or_node_profiles", [])
-            if subs:
-                lines.append(
-                    "  - `[HUMAN CHECKPOINT]` Re-import these subscriptions/local node profiles manually (URLs & node credentials are never exported): "
-                    + ", ".join(f"**{s['name']}** (`{s['type']}`)" for s in subs)
-                )
+    if post_steps:
+        lines.extend(["### Post-Clone Setup Steps (from user config)", ""])
+        for step in post_steps:
+            repo_ref = f" in `{step['repo']}`" if step.get("repo") else ""
+            note = f" — {step['note']}" if step.get("note") else ""
+            lines.append(f"- `{step['command']}`{repo_ref}{note}")
         lines.append("")
 
     # Phase 5
@@ -378,6 +424,8 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
             lines.append(f"- `{la['label']}` ({status}) — `{la['file']}`")
             if cmd_preview:
                 lines.append(f"  - Command: `{cmd_preview}`")
+            for warn in la.get("dependency_warnings", []):
+                lines.append(f"  - ⚠️ Dependency check: {warn}")
         lines.append("")
 
     mcp_servers = ai_editors.get("mcp_servers", [])
@@ -409,6 +457,14 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
             for ext in exts:
                 lines.append(f"{cli_name} --install-extension {ext}")
             lines.append("```")
+        lines.append("")
+
+    if browser_exts:
+        lines.extend(["### Browser Extensions", ""])
+        for browser, exts in browser_exts.items():
+            lines.append(f"- **{browser}** ({len(exts)} extensions):")
+            for ext in exts[:30]:
+                lines.append(f"  - {ext['name']} (`{ext['id']}`)")
         lines.append("")
 
     ssh_hosts = net_fonts.get("ssh_hosts", [])

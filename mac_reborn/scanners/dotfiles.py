@@ -115,9 +115,46 @@ def _scan_launch_agents(home: Path) -> list[dict[str, Any]]:
     return agents
 
 
-def scan_dotfiles(home: Path | None = None) -> dict[str, Any]:
+def annotate_launch_agent_dependencies(
+    launch_agents: list[dict[str, Any]],
+    *,
+    repo_paths: list[str],
+    workspace_roots: list[str],
+) -> None:
+    """Annotate LaunchAgents with dependency warnings if they point to .venv, ~/.local/share, or non-Git workspace dirs."""
+    norm_repos = sorted({p.rstrip("/") for p in repo_paths}, key=len, reverse=True)
+    norm_roots = [r.rstrip("/") for r in workspace_roots]
+
+    for la in launch_agents:
+        warnings: list[str] = []
+        args = la.get("program_arguments") or []
+        for arg in args:
+            s = str(arg)
+            if not s.startswith("$HOME/"):
+                continue
+            tilde_path = "~/" + s[len("$HOME/") :]
+            if "/.venv/" in tilde_path or "/venv/" in tilde_path:
+                warnings.append(f"references virtual environment (`{tilde_path}`) — recreate `.venv` before enabling")
+            if tilde_path.startswith("~/.local/share/"):
+                warnings.append(f"depends on installed artifact (`{tilde_path}`) — run its repo install script first")
+            for root in norm_roots:
+                if tilde_path.startswith(root + "/"):
+                    in_repo = any(tilde_path == rp or tilde_path.startswith(rp + "/") for rp in norm_repos)
+                    if not in_repo:
+                        warnings.append(f"path `{tilde_path}` is not inside any discovered Git repository in repos.json")
+                    break
+        if warnings:
+            la["dependency_warnings"] = list(dict.fromkeys(warnings))
+
+
+def scan_dotfiles(
+    home: Path | None = None,
+    *,
+    ignore_launch_agents: list[str] | None = None,
+) -> dict[str, Any]:
     """Inventory shell rc files, ~/.config entries, personal script dirs, AI agent skills symlinks, and LaunchAgents."""
     home_dir = (home or Path.home()).resolve()
+    ignored_agents = {a.lower() for a in (ignore_launch_agents or [])}
 
     rc_files: list[dict[str, Any]] = []
     for name in SHELL_FILES:
@@ -154,11 +191,17 @@ def scan_dotfiles(home: Path | None = None) -> dict[str, Any]:
 
     ai_dirs = [f"~/{rel}" for rel in AI_AGENT_DIRS if (home_dir / rel).exists()]
 
+    launch_agents = [
+        la
+        for la in _scan_launch_agents(home_dir)
+        if la["label"].lower() not in ignored_agents and Path(la["file"]).name.lower() not in ignored_agents
+    ]
+
     return {
         "shell_and_rc": rc_files,
         "xdg_config_entries": config_entries,
         "script_dirs": script_dirs,
         "ai_agent_dirs": ai_dirs,
         "skills_symlinks": _scan_skills_symlinks(home_dir),
-        "launch_agents": _scan_launch_agents(home_dir),
+        "launch_agents": launch_agents,
     }
