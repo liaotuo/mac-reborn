@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import plistlib
 from pathlib import Path
 from typing import Any
@@ -7,24 +8,52 @@ from typing import Any
 from mac_reborn.models import command_exists, run_cmd
 
 
+def _classify_app_usage(app_path: Path, now: datetime.datetime | None = None) -> tuple[str | None, str]:
+    """Read Spotlight kMDItemLastUsedDate via mdls to classify active vs stale apps."""
+    res = run_cmd(["mdls", "-name", "kMDItemLastUsedDate", "-raw", str(app_path)], timeout=4)
+    if not res.ok or not res.stdout or res.stdout == "(null)":
+        return None, "unknown"
+    # Example output: "2026-12-30 05:45:51 +0000"
+    raw = res.stdout.strip()
+    try:
+        dt = datetime.datetime.strptime(raw, "%Y-%m-%d %H:%M:%S %z")
+        ref = now or datetime.datetime.now(datetime.timezone.utc)
+        days = (ref - dt).days
+        if days <= 30:
+            tier = "active"
+        elif days <= 90:
+            tier = "occasional"
+        else:
+            tier = "stale"
+        return dt.date().isoformat(), tier
+    except ValueError:
+        return None, "unknown"
+
+
 def _read_app_bundle_info(app_path: Path) -> dict[str, Any]:
     info_plist = app_path / "Contents" / "Info.plist"
     bundle_id = None
     version = None
+    feed_url = None
     if info_plist.is_file():
         try:
             with info_plist.open("rb") as fh:
                 data = plistlib.load(fh)
             bundle_id = data.get("CFBundleIdentifier")
             version = data.get("CFBundleShortVersionString") or data.get("CFBundleVersion")
+            feed_url = data.get("SUFeedURL")
         except Exception:
             pass
     has_mas_receipt = (app_path / "Contents" / "_MASReceipt" / "receipt").is_file()
+    last_used, usage_tier = _classify_app_usage(app_path)
     return {
         "name": app_path.name,
         "bundle_id": bundle_id,
         "version": str(version) if version is not None else None,
         "app_store_receipt": has_mas_receipt,
+        "feed_url": str(feed_url) if isinstance(feed_url, str) and feed_url.startswith("http") else None,
+        "last_used_at": last_used,
+        "usage_tier": usage_tier,
     }
 
 
@@ -77,7 +106,6 @@ def scan_packages(home: Path | None = None) -> dict[str, Any]:
         if taps_res.ok and taps_res.stdout:
             taps = [line.strip() for line in taps_res.stdout.splitlines() if line.strip()]
 
-        # Use --installed-on-request (leaves) so Brewfile stays clean & minimal
         leaves_res = run_cmd(["brew", "leaves", "--installed-on-request"], timeout=20)
         if not leaves_res.ok:
             leaves_res = run_cmd(["brew", "leaves"], timeout=20)

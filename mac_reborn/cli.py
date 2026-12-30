@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Sequence
 
 from mac_reborn import __version__
+from mac_reborn.audit import audit_blueprint
 from mac_reborn.renderers import diff_manifests, format_diff, write_blueprint
 from mac_reborn.scanners import run_full_scan
 
@@ -27,6 +28,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     brew = pkgs["homebrew"]
     repos = manifest["repos"]
     dotfiles = manifest["dotfiles"]
+    ai_editors = manifest.get("ai_and_editors", {})
+    clash = manifest.get("clash", {})
     exported = manifest.get("exported_configs", [])
     redacted_total = sum(e.get("redacted_lines", 0) for e in exported)
     secrets = manifest["secrets_inventory"]
@@ -41,10 +44,17 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         f"({len(repos['attention_needed'])} need backup attention)"
     )
     print(
-        f"  Dotfiles : {len(dotfiles['shell_and_rc'])} rc files, "
+        f"  AI/Tools : {len(ai_editors.get('mcp_servers', []))} MCP servers, "
         f"{len(dotfiles['skills_symlinks'])} skills symlinks, "
         f"{len(dotfiles['launch_agents'])} LaunchAgents"
     )
+    if clash.get("detected"):
+        clash_files = sum(len(c.get("safe_rule_files", [])) for c in clash.get("clients", []))
+        clash_subs = len(secrets.get("clash_profiles", []))
+        print(
+            f"  Clash    : {len(clash.get('clients', []))} client(s), "
+            f"{clash_files} rule/script/DNS files exported, {clash_subs} subscription/node profiles listed in checklist"
+        )
     print(
         f"  Configs  : {len(exported)} sanitized files exported to configs/ "
         f"({redacted_total} sensitive lines redacted)"
@@ -75,6 +85,28 @@ def _cmd_diff(args: argparse.Namespace) -> int:
         print(json.dumps(changes, indent=2, ensure_ascii=False))
     else:
         print(format_diff(changes))
+    return 0
+
+
+def _cmd_audit(args: argparse.Namespace) -> int:
+    target = Path(args.blueprint).expanduser()
+    findings = audit_blueprint(target)
+    errors = [f for f in findings if f["severity"] == "error"]
+    warns = [f for f in findings if f["severity"] == "warn"]
+
+    if args.json:
+        print(json.dumps({"errors": len(errors), "warnings": len(warns), "findings": findings}, indent=2))
+    else:
+        if not findings:
+            print(f"PASS: blueprint at {target} passed security & hygiene audit (0 errors, 0 warnings).")
+        else:
+            for f in findings:
+                loc = f"{f['file']}:{f['line']}" if f["line"] else f["file"]
+                print(f"[{f['severity'].upper()}] {loc} — {f['message']}")
+            print(f"Summary: {len(errors)} error(s), {len(warns)} warning(s).")
+
+    if errors or (args.strict and warns):
+        return 1
     return 0
 
 
@@ -129,6 +161,15 @@ def build_parser() -> argparse.ArgumentParser:
     diff_p.add_argument("new", help="Newer manifest.json path")
     diff_p.add_argument("--json", action="store_true", help="Output diff as JSON")
     diff_p.set_defaults(func=_cmd_diff)
+
+    audit_p = sub.add_parser(
+        "audit",
+        help="Audit a generated blueprint directory for leaked secrets, Clash credentials, or trailing whitespace",
+    )
+    audit_p.add_argument("blueprint", help="Path to generated blueprint directory")
+    audit_p.add_argument("--strict", action="store_true", help="Fail on warnings (e.g. trailing whitespace) as well as errors")
+    audit_p.add_argument("--json", action="store_true", help="Output audit findings as JSON")
+    audit_p.set_defaults(func=_cmd_audit)
 
     return parser
 

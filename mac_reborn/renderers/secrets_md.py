@@ -8,6 +8,7 @@ def render_secrets_md(manifest: dict[str, Any]) -> str:
     inv = manifest.get("secrets_inventory", {})
     home_secrets = inv.get("home_secrets", [])
     ws_secrets = inv.get("workspace_secrets", [])
+    clash_profiles = inv.get("clash_profiles", [])
 
     lines: list[str] = [
         "# Secrets & Credentials Migration Checklist",
@@ -50,6 +51,19 @@ def render_secrets_md(manifest: dict[str, Any]) -> str:
         lines.append("")
     else:
         lines.extend(["No local `.env` or signing certificate files were detected inside scanned workspaces.", ""])
+
+    if clash_profiles:
+        lines.extend(
+            [
+                "## 2.5 Clash Subscriptions & Self-Hosted Node Profiles",
+                "",
+                "Custom rules/scripts/DNS were safely exported to `configs/clash/`, while these subscription/node files contain proxy credentials or subscription URLs and must be re-imported manually:",
+                "",
+            ]
+        )
+        for item in clash_profiles:
+            lines.append(f"- [ ] **{item.get('name') or 'profile'}** (`{item['category']}`) — `{item['path']}`")
+        lines.append("")
 
     lines.extend(
         [

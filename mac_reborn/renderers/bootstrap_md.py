@@ -15,10 +15,14 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
     repos = repos_data.get("repos", [])
     attention = repos_data.get("attention_needed", [])
     dotfiles = manifest.get("dotfiles", {})
+    ai_editors = manifest.get("ai_and_editors", {})
+    clash = manifest.get("clash", {})
+    net_fonts = manifest.get("network_and_fonts", {})
     prefs = manifest.get("preferences", [])
 
     manual_apps = [a for a in apps if a.get("source_hint") == "manual_or_direct"]
     app_store_apps = [a for a in apps if a.get("source_hint") == "app_store"]
+    stale_apps = [a for a in apps if a.get("usage_tier") == "stale"]
 
     lines: list[str] = [
         "# macOS Environment Bootstrap Blueprint",
@@ -137,14 +141,29 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
             [
                 "### Direct-Download / Manual Applications",
                 "",
-                "These apps were found in `/Applications` (or `~/Applications`) without a matching Homebrew Cask or App Store receipt. Ask the user which ones they still want and install via vendor download or matching cask:",
+                "These apps were found in `/Applications` (or `~/Applications`) without a matching Homebrew Cask or App Store receipt. Ask the user which ones they still want (check whether a Homebrew Cask now exists before downloading manually):",
                 "",
             ]
         )
         for app in manual_apps:
             ver = f" ({app['version']})" if app.get("version") else ""
             bid = f" — `{app['bundle_id']}`" if app.get("bundle_id") else ""
-            lines.append(f"- [ ] **{app['name']}**{ver}{bid}")
+            usage = f" · last used `{app['last_used_at']}` ({app['usage_tier']})" if app.get("last_used_at") else ""
+            feed = f" · update feed: {app['feed_url']}" if app.get("feed_url") else ""
+            lines.append(f"- [ ] **{app['name']}**{ver}{bid}{usage}{feed}")
+        lines.append("")
+
+    if stale_apps:
+        lines.extend(
+            [
+                "### Rarely Used Apps (>90 days since last open — consider dropping)",
+                "",
+                "Ask the user whether they actually want to reinstall these on the new Mac:",
+                "",
+            ]
+        )
+        for app in stale_apps:
+            lines.append(f"- **{app['name']}** (last used `{app.get('last_used_at')}`)")
         lines.append("")
 
     # Phase 2
@@ -267,8 +286,22 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
     else:
         lines.extend(["No Git repositories were found in default workspace directories.", ""])
 
+    if clash.get("detected"):
+        lines.extend(["---", "", "## Phase 4.5 — Proxy & Clash Rules", ""])
+        for c in clash.get("clients", []):
+            lines.append(f"- Detected client: `{c['client']}` at `{c['path']}`")
+            if c.get("safe_rule_files"):
+                lines.append(f"  - Sanitized rule/script/DNS files exported to `configs/clash/` ({len(c['safe_rule_files'])} files).")
+            subs = c.get("subscriptions_or_node_profiles", [])
+            if subs:
+                lines.append(
+                    "  - `[HUMAN CHECKPOINT]` Re-import these subscriptions/local node profiles manually (URLs & node credentials are never exported): "
+                    + ", ".join(f"**{s['name']}** (`{s['type']}`)" for s in subs)
+                )
+        lines.append("")
+
     # Phase 5
-    lines.extend(["---", "", "## Phase 5 — Dotfiles, AI Skills Symlinks & LaunchAgents", ""])
+    lines.extend(["---", "", "## Phase 5 — Dotfiles, AI Toolchain, Skills Symlinks & LaunchAgents", ""])
     if sys_info.get("oh_my_zsh"):
         lines.extend(
             [
@@ -345,6 +378,60 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
             lines.append(f"- `{la['label']}` ({status}) — `{la['file']}`")
             if cmd_preview:
                 lines.append(f"  - Command: `{cmd_preview}`")
+        lines.append("")
+
+    mcp_servers = ai_editors.get("mcp_servers", [])
+    if mcp_servers:
+        lines.extend(
+            [
+                f"### AI MCP Servers ({len(mcp_servers)} detected)",
+                "",
+                "Re-register these MCP servers in their respective AI clients (check `<REDACTED>` env vars with the user):",
+                "",
+                "| Client | Server | Type | Command / URL |",
+                "|---|---|---|---|",
+            ]
+        )
+        for srv in mcp_servers:
+            target = srv.get("url") or (
+                " ".join([str(srv.get("command") or "")] + [str(a) for a in (srv.get("args") or [])]).strip()
+            )
+            lines.append(f"| `{srv['source']}` | `{srv['name']}` | `{srv.get('type', 'stdio')}` | `{target[:100]}` |")
+        lines.append("")
+
+    editor_exts = ai_editors.get("editor_extensions", {})
+    if editor_exts:
+        lines.extend(["### Editor Extensions", ""])
+        for ed, exts in editor_exts.items():
+            cli_name = {"vscode": "code", "cursor": "cursor", "windsurf": "windsurf"}.get(ed, ed)
+            lines.append(f"- **{ed}** ({len(exts)} extensions):")
+            lines.append("```bash")
+            for ext in exts:
+                lines.append(f"{cli_name} --install-extension {ext}")
+            lines.append("```")
+        lines.append("")
+
+    ssh_hosts = net_fonts.get("ssh_hosts", [])
+    custom_hosts = net_fonts.get("custom_etc_hosts", [])
+    user_fonts = net_fonts.get("user_font_families", [])
+    if ssh_hosts or custom_hosts or user_fonts:
+        lines.extend(["### Network Aliases & User Fonts", ""])
+        if ssh_hosts:
+            lines.append(
+                f"- SSH host aliases (`configs/ssh/config` → `~/.ssh/config`, keys restored separately in Phase 2): "
+                + ", ".join(f"`{h}`" for h in ssh_hosts)
+            )
+        if custom_hosts:
+            lines.append("- Custom `/etc/hosts` entries (apply with `sudo` if still needed):")
+            lines.append("```text")
+            for row in custom_hosts:
+                lines.append(row)
+            lines.append("```")
+        if user_fonts:
+            lines.append(
+                f"- User font families in `~/Library/Fonts` ({len(user_fonts)}): "
+                + ", ".join(f"`{f}`" for f in user_fonts[:20])
+            )
         lines.append("")
 
     if prefs:

@@ -3,10 +3,11 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 SENSITIVE_KEY_PATTERN = re.compile(
-    r"(?:key|token|secret|pass(?:word)?|auth|cookie|cred(?:ential)?|private|bearer|api_?key|jwt|session)",
+    r"(?:key|token|secret|pass(?:word)?|auth|cookie|cred(?:ential)?|private|bearer|api_?key|jwt|session|uuid|short[-_]?id|public[-_]?key|subscription|webdav)",
     re.IGNORECASE,
 )
 
@@ -211,9 +212,58 @@ def redact_text_content(text: str, home: Path | None = None) -> tuple[str, int]:
             if h in updated:
                 updated = updated.replace(h, "$HOME")
 
+        # Strip trailing spaces/tabs so exported configs pass `git diff --check`
+        updated = updated.rstrip(" \t")
+
         if line_redacted:
             redacted_count += 1
         out_lines.append(updated)
 
     trailing = "\n" if text.endswith("\n") else ""
     return "\n".join(out_lines) + trailing, redacted_count
+
+
+def redact_json_data(obj: Any, home: Path | None = None) -> tuple[Any, int]:
+    """Recursively redact sensitive keys/values inside parsed JSON while preserving valid structure."""
+    variants = _home_variants(home)
+    redacted_count = 0
+
+    def _walk(node: Any, parent_key: str = "") -> Any:
+        nonlocal redacted_count
+        if isinstance(node, dict):
+            out: dict[str, Any] = {}
+            for k, v in node.items():
+                key_str = str(k)
+                if SENSITIVE_KEY_PATTERN.search(key_str) and not isinstance(v, (dict, list, bool)) and v is not None:
+                    if str(v).strip() and str(v).strip() != "<REDACTED>":
+                        out[key_str] = "<REDACTED>"
+                        redacted_count += 1
+                        continue
+                out[key_str] = _walk(v, parent_key=key_str)
+            return out
+        if isinstance(node, list):
+            return [_walk(item, parent_key=parent_key) for item in node]
+        if isinstance(node, str):
+            val = node
+            changed = False
+            if URL_WITH_CREDS_PATTERN.search(val):
+                val = URL_WITH_CREDS_PATTERN.sub(lambda m: scrub_git_url(m.group(0))[0], val)
+                changed = True
+            for pat, repl in (
+                (KNOWN_TOKEN_PATTERN, "<REDACTED>"),
+                (AUTH_HEADER_PATTERN, r"\1<REDACTED>"),
+                (INLINE_SECRET_ARG_PATTERN, r"\1<REDACTED>"),
+            ):
+                new_v = pat.sub(repl, val)
+                if new_v != val:
+                    val = new_v
+                    changed = True
+            for h in variants:
+                if h in val:
+                    val = val.replace(h, "$HOME")
+            if changed:
+                redacted_count += 1
+            return val
+        return node
+
+    return _walk(obj), redacted_count

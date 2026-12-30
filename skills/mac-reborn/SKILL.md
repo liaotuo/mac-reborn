@@ -18,9 +18,10 @@ Use this skill in two modes:
    python3 -m mac_reborn scan -o <private-blueprint-dir>
    ```
    Pass `-w <dir>` (repeatable) if the user's repositories live outside standard roots (`~/Workspace`, `~/Code`, `~/Projects`, `~/Developer`).
-3. If an older `manifest.json` exists, run `python3 -m mac_reborn diff <old> <new>` and summarize what changed.
-4. Highlight any repositories flagged under `attention_needed` (uncommitted files, unpushed commits, or local-only repos without a remote).
-5. Remind the user that `SECRETS_CHECKLIST.md` only lists file paths and never contains credentials; actual keys/signing material must be migrated via password manager or `age`-encrypted archive.
+3. Run `python3 -m mac_reborn audit <private-blueprint-dir> --strict` to verify zero leaked tokens, Clash proxy credentials, or trailing whitespace.
+4. If an older `manifest.json` exists, run `python3 -m mac_reborn diff <old> <new>` and summarize what changed.
+5. Highlight any repositories flagged under `attention_needed` (uncommitted files, unpushed commits, or local-only repos without a remote).
+6. Remind the user that `SECRETS_CHECKLIST.md` only lists file paths and Clash subscription/node names and never contains credentials.
 
 ## Mode 2: Rebuild on a Fresh Mac
 

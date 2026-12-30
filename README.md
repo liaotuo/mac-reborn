@@ -75,11 +75,22 @@ python3 -m mac_reborn diff ~/mac-blueprint-old/manifest.json ~/mac-blueprint/man
 | Category | Scanned (Read-Only) | Excluded / Never Stored |
 |---|---|---|
 | **System** | macOS version, chip/arch, memory, Rosetta 2, Xcode/CLT path, shell, global Git name/email | System binaries, `/System`, caches |
-| **Packages & Apps** | Homebrew taps, leaf formulae, casks (`Brewfile`), `mas` apps, `/Applications` & `~/Applications` bundle IDs | App binary payloads (tens of GB) |
-| **Runtimes & SDKs** | Node (`fnm`/`nvm`/`volta`), npm/pnpm/yarn/bun & global npm packages, Python (`uv`/`pipx`/`pyenv`), Go, Rust (`rustup`), Ruby, Java, Android SDK/AVD names, OrbStack/Colima/Docker | `node_modules`, `.gradle`, `.npm`, `.cache`, `DerivedData`, AVD disk images |
-| **Workspaces** | Git repo paths, scrubbed remote URLs, branch, linked worktree status, dirty/unpushed backup alerts | File contents, build outputs, `node_modules` |
-| **Dotfiles & Agents** | Shell rc files, `~/.config/*` directory names, `~/bin`, `~/scripts`, AI agent dirs, skills symlinks, sanitized `~/Library/LaunchAgents` | Session databases, browser caches |
-| **Secrets** | **Paths & filenames ONLY** (`~/.ssh`, `~/.kube`, `~/.aliyun`, `~/.aws`, workspace `.env*`, `.p12`/`.keystore`/`.pem`) | **Secret file contents are NEVER read or written** |
+| **Packages & Apps** | Homebrew taps, leaf formulae, casks (`Brewfile`), `mas` apps, `/Applications` bundle IDs, Sparkle feed URLs & Spotlight usage tiers (`active` / `occasional` / `stale >90d`) | App binary payloads (tens of GB) |
+| **Runtimes & SDKs** | Node (`fnm`/`nvm`/`volta`), npm/pnpm/yarn/bun & global npm packages, Python (`uv`/`pipx`/`pyenv`), Go, Rust (`rustup`), Ruby, Java, multi-dir Android SDK/AVD names, OrbStack/Colima/Docker | `node_modules`, `.gradle`, `.npm`, `.cache`, `DerivedData`, AVD disk images |
+| **AI & Editors** | MCP servers (Claude Code, Codex, Gemini, Antigravity, Cursor, VS Code), sanitized `CLAUDE.md`/`AGENTS.md`/`rules/*.md`/settings, VS Code/Cursor extensions, Ghostty/Starship/WezTerm configs | Session databases, API keys, chat history |
+| **Proxy & Clash Rules** | Clash Verge Rev / Mihomo / ClashX `dns_config.yaml`, `Merge.yaml`, `Script.js`, custom `rules`/`groups`, and extracted `rules:`/`rule-providers:` from local profiles | Subscription URLs & `proxies:` server credentials/UUIDs (listed in `SECRETS_CHECKLIST.md` only) |
+| **Network & Fonts** | Sanitized `~/.ssh/config` host aliases, custom `/etc/hosts` entries, `~/Library/Fonts` family names | Private SSH keys |
+| **Workspaces** | Git repo paths (including nested workspace repos), scrubbed remote URLs, branch, linked worktree status, dirty/unpushed backup alerts | File contents, build outputs, `node_modules` |
+| **Dotfiles & LaunchAgents** | Sanitized dotfiles, small text scripts (`~/bin`, `~/scripts`, `~/.local/bin`), AI skills symlinks, sanitized custom `~/Library/LaunchAgents` | Binary tools, `.npmrc`/`.netrc`, browser caches |
+| **Secrets** | **Paths & filenames ONLY** (`~/.ssh`, `~/.kube`, `~/.aliyun`, `~/.aws`, workspace `.env*`, `.p12`/`.keystore`/`.pem`, Clash subscriptions) | **Secret file contents are NEVER read or written** |
+
+### Audit Your Blueprint Before Committing
+
+Run a built-in security & hygiene audit (checks for leaked tokens, private keys, Clash proxy secrets, forbidden files, and trailing whitespace):
+
+```bash
+python3 -m mac_reborn audit ~/mac-blueprint --strict
+```
 
 ## Built-in Agent Skill
 

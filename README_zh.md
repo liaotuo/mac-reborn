@@ -64,11 +64,20 @@ python3 -m mac_reborn diff ~/mac-blueprint-old/manifest.json ~/mac-blueprint/man
 | 类别 | 会扫描（只读） | 绝不备份 / 自动跳过 |
 |---|---|---|
 | **系统基线** | macOS 版本、芯片架构、内存、Rosetta 2、Xcode/CLT、Shell、全局 Git 配置 | 系统文件、缓存 |
-| **软件与包** | Homebrew taps、leaf formulae、casks（`Brewfile`）、`mas` 应用、`/Applications` 清单 | 几十 GB 软件本体二进制 |
-| **运行时与 SDK** | Node（`fnm`/`nvm`/`volta` + 全局 npm 包）、Python（`uv`/`pipx`/`pyenv`）、Go、Rust、Ruby、Java、Android SDK/AVD 名称、OrbStack/Docker | `node_modules`、`.gradle`、`.npm`、`.cache`、`DerivedData`、AVD 镜像 |
-| **代码工作区** | Git 仓库路径、脱敏后的 remote URL、分支、worktree 状态、未提交/未推送预警 | 源码本体、构建产物、`node_modules` |
-| **配置与 Agent** | Shell rc 文件、`~/.config/*` 目录名、`~/bin`、`~/scripts`、AI Skills 软链、脱敏后的 `LaunchAgents` | 浏览器缓存、会话数据库 |
-| **敏感与凭据** | **仅记录路径与文件名**（`~/.ssh`、`~/.kube`、`~/.aliyun`、工作区 `.env*`、`.p12`/`.keystore` 等） | **绝不打开或读取任何密钥文件内容** |
+| **软件与包** | Homebrew taps、leaf formulae、casks（`Brewfile`）、`mas` 应用、`/Applications` 清单、更新源与 Spotlight 最近使用分级（活跃 / 超过 90 天未用） | 几十 GB 软件本体二进制 |
+| **运行时与 SDK** | Node（`fnm`/`nvm`/`volta` + 全局 npm 包）、Python（`uv`/`pipx`/`pyenv`）、Go、Rust、Ruby、Java、多目录 Android SDK/AVD 名称、OrbStack/Docker | `node_modules`、`.gradle`、`.npm`、`.cache`、`DerivedData`、AVD 镜像 |
+| **AI 工具与编辑器** | MCP 服务清单（Claude Code / Codex / Gemini / Antigravity / Cursor / VS Code）、脱敏 `CLAUDE.md`/`AGENTS.md`/`rules/*.md`/设置、VS Code/Cursor 扩展、终端配置 | 会话数据库、API Key、聊天记录 |
+| **代理与 Clash 规则** | Clash Verge Rev / Mihomo / ClashX 的 `dns_config.yaml`、`Merge.yaml`、`Script.js`、自定义 `rules`/`groups`，以及从本地配置中剥离节点后提取的纯 `rules:`/`rule-providers:` | 订阅链接、`proxies:` 节点密码/UUID/私钥（仅记入 `SECRETS_CHECKLIST.md` 提醒手工重导） |
+| **网络与字体** | 脱敏 `~/.ssh/config` 主机别名、自定义 `/etc/hosts`、`~/Library/Fonts` 字体族清单 | SSH 私钥 |
+| **代码工作区** | Git 仓库路径（含嵌套多仓库工作区）、脱敏后的 remote URL、分支、worktree 状态、未提交/未推送预警 | 源码本体、构建产物、`node_modules` |
+| **配置与自启** | 脱敏 dotfiles、小体积用户脚本、AI Skills 软链、脱敏非厂商 `LaunchAgents` | 二进制工具、`.npmrc`/`.netrc`、浏览器缓存 |
+| **敏感与凭据** | **仅记录路径与文件名**（`~/.ssh`、`~/.kube`、`~/.aliyun`、工作区 `.env*`、`.p12`/`.keystore`、Clash 订阅配置） | **绝不打开或读取任何密钥文件内容** |
+
+提交前运行内置安全与规范审计（检测 Token、私钥、Clash 节点凭据残留与尾随空格）：
+
+```bash
+python3 -m mac_reborn audit ~/mac-blueprint --strict
+```
 
 ## 内置 Agent Skill
 
