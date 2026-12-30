@@ -187,7 +187,23 @@ def scan_packages(
         if casks_res.ok and casks_res.stdout:
             casks = [line.strip() for line in casks_res.stdout.splitlines() if line.strip()]
 
-        dump_res = run_cmd(["brew", "bundle", "dump", "--file=-"], timeout=30)
+        dump_res = run_cmd(
+            [
+                "brew",
+                "bundle",
+                "dump",
+                "--file=-",
+                "--no-npm",
+                "--no-uv",
+                "--no-cargo",
+                "--no-go",
+                "--no-vscode",
+            ],
+            timeout=30,
+        )
+        if not dump_res.ok:
+            # Fallback for older Homebrew versions that do not support the --no-* dump flags
+            dump_res = run_cmd(["brew", "bundle", "dump", "--file=-"], timeout=30)
         if dump_res.ok and dump_res.stdout:
             brewfile_text = dump_res.stdout + "\n"
 
