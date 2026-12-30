@@ -53,16 +53,17 @@ def render_secrets_md(manifest: dict[str, Any]) -> str:
 
     lines.extend(
         [
-            "## 3. Recommended Encrypted Transfer Workflow (`age`)",
+            "## 3. How to Bring These Files to Your New Mac",
             "",
-            "Instead of keeping secrets in Time Machine or plain cloud folders, bundle only the items you actually need into a single **passphrase-encrypted** archive (`brew install age`):",
+            "`mac-reborn` is storage-agnostic and intentionally does **not** upload or store secrets for you. Move only what you actually need using whichever method you prefer:",
+            "",
+            "- **Password manager** (Apple Passwords, 1Password, Bitwarden): store API tokens, recovery codes, and key notes.",
+            "- **Direct transfer** (AirDrop / USB drive / temporary encrypted zip): copy `~/.ssh`, signing certificates, and needed `.env` files directly when setting up the new Mac.",
+            "- **Optional encrypted archive (`age` or `zip -e`)** if you want an offline copy:",
             "",
             "```bash",
             "# On the SOURCE Mac (adjust paths to only what you want to migrate):",
-            'tar -czf - -C "$HOME" .ssh .kube | age -p -o mac-secrets.tar.gz.age',
-            "",
-            "# Store mac-secrets.tar.gz.age in your NAS + offline drive / iCloud.",
-            "# NEVER commit it to a public repository.",
+            'tar -czf - -C "$HOME" --exclude ".ssh/agent" .ssh .kube | age -p -o mac-secrets.tar.gz.age',
             "",
             "# On the NEW Mac:",
             'age -d mac-secrets.tar.gz.age | tar -xzf - -C "$HOME"',

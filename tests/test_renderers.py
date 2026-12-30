@@ -148,9 +148,20 @@ class RendererTests(unittest.TestCase):
             top_names = {p.name for p in written if p.parent == out}
             self.assertEqual(
                 top_names,
-                {"manifest.json", "Brewfile", "repos.json", "BOOTSTRAP.md", "SECRETS_CHECKLIST.md", "verify.sh"},
+                {
+                    "manifest.json",
+                    "Brewfile",
+                    "repos.json",
+                    "BOOTSTRAP.md",
+                    "PROMPT.md",
+                    "SECRETS_CHECKLIST.md",
+                    "verify.sh",
+                },
             )
             self.assertTrue((out / "configs" / "dotfiles" / ".zshrc").is_file())
+            prompt_text = (out / "PROMPT.md").read_text(encoding="utf-8")
+            self.assertIn("BOOTSTRAP.md", prompt_text)
+            self.assertIn("verify.sh", prompt_text)
 
             # Brewfile & exported config content should be split out of manifest.json
             parsed_manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))

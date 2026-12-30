@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from mac_reborn.renderers.bootstrap_md import render_bootstrap_md
+from mac_reborn.renderers.prompt_md import render_prompt_md
 from mac_reborn.renderers.secrets_md import render_secrets_md
 from mac_reborn.renderers.verify_sh import render_verify_sh
 
@@ -64,6 +65,10 @@ def write_blueprint(manifest: dict[str, Any], out_dir: Path) -> list[Path]:
         encoding="utf-8",
     )
     written.append(bootstrap_path)
+
+    prompt_path = out_dir / "PROMPT.md"
+    prompt_path.write_text(render_prompt_md(manifest_copy), encoding="utf-8")
+    written.append(prompt_path)
 
     secrets_path = out_dir / "SECRETS_CHECKLIST.md"
     secrets_path.write_text(render_secrets_md(manifest_copy), encoding="utf-8")

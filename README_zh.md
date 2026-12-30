@@ -22,7 +22,8 @@
        ├─ Brewfile               # 可直接运行 `brew bundle`
        ├─ repos.json             # 工作区 Git 仓库清单 + 未提交/未推送风险提醒
        ├─ BOOTSTRAP.md           # 给 AI Agent 的分阶段、幂等装机指令书
-       ├─ SECRETS_CHECKLIST.md   # 敏感文件“路径清单”（绝不含内容）+ age 加密迁移指引
+       ├─ PROMPT.md              # 开箱即用的中/英文提示词，换新 Mac 直接复制发给 Agent
+       ├─ SECRETS_CHECKLIST.md   # 敏感文件“路径清单”（绝不含内容）+ 迁移提醒
        ├─ verify.sh              # 可执行验收脚本，检查所有工具/App/仓库/软链是否就位
        └─ configs/               # 自动脱敏后的 dotfiles、小体积用户脚本与自定义 LaunchAgents（敏感字段自动替换为 <REDACTED>）
 

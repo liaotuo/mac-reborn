@@ -22,6 +22,7 @@ Existing Mac (read-only scan)
        ├─ Brewfile               # Ready for `brew bundle`
        ├─ repos.json             # Workspace Git repos + dirty/unpushed warnings
        ├─ BOOTSTRAP.md           # Phased, idempotent runbook for an AI Agent
+       ├─ PROMPT.md              # Ready-to-copy EN/ZH prompt to paste into your new Mac's Agent
        ├─ SECRETS_CHECKLIST.md   # Path-only inventory of keys/.env/certs (NEVER contents)
        ├─ verify.sh              # Executable post-rebuild verification script
        └─ configs/               # Sanitized dotfiles, small user scripts & custom LaunchAgents (secrets auto-redacted)
