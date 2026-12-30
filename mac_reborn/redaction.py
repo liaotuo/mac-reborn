@@ -219,7 +219,9 @@ def redact_text_content(text: str, home: Path | None = None) -> tuple[str, int]:
             redacted_count += 1
         out_lines.append(updated)
 
-    trailing = "\n" if text.endswith("\n") else ""
+    while out_lines and out_lines[-1] == "":
+        out_lines.pop()
+    trailing = "\n" if (text.endswith("\n") and out_lines) else ""
     return "\n".join(out_lines) + trailing, redacted_count
 
 
