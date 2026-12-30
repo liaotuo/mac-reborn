@@ -35,6 +35,10 @@ Brand-New Mac
             └─ Runs `bash verify.sh` and reports PASS / WARN / FAIL
 ```
 
+## Example Output
+
+Browse a complete, synthetic sample blueprint in [`examples/sample-blueprint/`](examples/sample-blueprint/) — including [`BOOTSTRAP.md`](examples/sample-blueprint/BOOTSTRAP.md), [`PROMPT.md`](examples/sample-blueprint/PROMPT.md), [`SECRETS_CHECKLIST.md`](examples/sample-blueprint/SECRETS_CHECKLIST.md), and [`verify.sh`](examples/sample-blueprint/verify.sh).
+
 ## Quick Start (macOS)
 
 Requires **Python 3.9+** (standard library only — works out of the box with macOS Xcode Command Line Tools).

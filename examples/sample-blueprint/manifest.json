@@ -1,0 +1,358 @@
+{
+  "schema_version": "1.3",
+  "generator": "mac-reborn/0.4.1",
+  "scanned_at": "2026-12-30T06:00:00Z",
+  "user_config": {
+    "source_path": "~/.config/mac-reborn.yml",
+    "post_steps": [
+      {
+        "repo": "~/Workspace/demo-dotfiles-helper",
+        "command": "bash install.sh",
+        "note": "Register helper LaunchAgent"
+      }
+    ]
+  },
+  "system": {
+    "os": "macOS",
+    "product_version": "15.4",
+    "build_version": "24E248",
+    "arch": "arm64",
+    "chip": "Apple M4 Pro",
+    "hardware_model": "Mac16,7",
+    "memory_gb": 36,
+    "rosetta_installed": false,
+    "shell": "/bin/zsh",
+    "oh_my_zsh": false,
+    "xcode_select_path": "/Library/Developer/CommandLineTools",
+    "xcode_version": null,
+    "git_global": {
+      "user_name": "Alex Dev",
+      "user_email": "alex@example.com",
+      "default_branch": "main"
+    }
+  },
+  "packages": {
+    "homebrew": {
+      "installed": true,
+      "taps": [
+        "homebrew/bundle"
+      ],
+      "formulae_leaves": [
+        "fnm",
+        "gh",
+        "git",
+        "jq",
+        "ripgrep",
+        "uv"
+      ],
+      "casks": [
+        "font-jetbrains-mono-nerd-font",
+        "ghostty",
+        "google-chrome",
+        "orbstack",
+        "raycast"
+      ]
+    },
+    "mas_apps": [],
+    "applications": [
+      {
+        "name": "Ghostty.app",
+        "bundle_id": "com.mitchellh.ghostty",
+        "version": "1.2.0",
+        "app_store_receipt": false,
+        "feed_url": null,
+        "last_used_at": "2026-12-30",
+        "usage_tier": "active",
+        "source_hint": "homebrew_cask_likely",
+        "location": "/Applications"
+      },
+      {
+        "name": "Clash Verge.app",
+        "bundle_id": "io.github.clash-verge-rev.clash-verge-rev",
+        "version": "2.6.0",
+        "app_store_receipt": false,
+        "feed_url": null,
+        "last_used_at": "2026-12-29",
+        "usage_tier": "active",
+        "source_hint": "manual_or_direct",
+        "location": "/Applications"
+      },
+      {
+        "name": "LegacyTool.app",
+        "bundle_id": "com.example.legacytool",
+        "version": "1.0.0",
+        "app_store_receipt": false,
+        "feed_url": null,
+        "last_used_at": "2026-06-15",
+        "usage_tier": "stale",
+        "source_hint": "manual_or_direct",
+        "location": "/Applications"
+      }
+    ],
+    "input_methods": [
+      {
+        "name": "WeType.app",
+        "bundle_id": "com.tencent.inputmethod.wetype",
+        "version": "3.0.0",
+        "location": "/Library/Input Methods"
+      }
+    ]
+  },
+  "runtimes": {
+    "node": {
+      "active_version": "v24.16.0",
+      "managers": {
+        "fnm": [
+          "v20.20.0",
+          "v24.16.0 default"
+        ]
+      },
+      "package_managers": {
+        "npm": "11.18.0",
+        "pnpm": "10.33.0"
+      },
+      "global_npm_packages": [
+        "@openai/codex@0.163.0",
+        "pnpm@10.33.0"
+      ]
+    },
+    "python": {
+      "python3_version": "Python 3.12.8",
+      "uv_version": "uv 0.10.0",
+      "uv_tools": [
+        "ruff v0.11.0"
+      ],
+      "pipx_packages": [],
+      "pyenv_versions": []
+    },
+    "other": {
+      "go": "go version go1.26.0 darwin/arm64",
+      "gh": "gh version 2.97.0"
+    },
+    "rust_toolchains": [],
+    "android": {
+      "sdk_path": null,
+      "adb_version": null,
+      "avd_dir": null,
+      "avd_dirs": [],
+      "avds": []
+    },
+    "containers": {
+      "orbstack": "Version: 2.3.2",
+      "docker": "Docker version 29.8.1"
+    }
+  },
+  "repos": {
+    "workspace_roots": [
+      "~/Workspace"
+    ],
+    "count": 2,
+    "repos": [
+      {
+        "path": "~/Workspace/demo-app",
+        "origin": "git@github.com:example-org/demo-app.git",
+        "remotes": {
+          "origin": "git@github.com:example-org/demo-app.git"
+        },
+        "branch": "main",
+        "is_linked_worktree": false,
+        "dirty_files": 0,
+        "unpushed_commits": 0,
+        "credentials_redacted": false,
+        "needs_backup_attention": false
+      },
+      {
+        "path": "~/Workspace/demo-dotfiles-helper",
+        "origin": "git@github.com:example-org/demo-dotfiles-helper.git",
+        "remotes": {
+          "origin": "git@github.com:example-org/demo-dotfiles-helper.git"
+        },
+        "branch": "main",
+        "is_linked_worktree": false,
+        "dirty_files": 1,
+        "unpushed_commits": 1,
+        "credentials_redacted": false,
+        "needs_backup_attention": true
+      }
+    ],
+    "attention_needed": [
+      "~/Workspace/demo-dotfiles-helper"
+    ]
+  },
+  "dotfiles": {
+    "shell_and_rc": [
+      {
+        "path": "~/.zshrc",
+        "is_symlink": false,
+        "target": null
+      }
+    ],
+    "xdg_config_entries": [
+      "gh",
+      "ghostty",
+      "git"
+    ],
+    "script_dirs": {
+      "~/bin": [
+        "sync-env"
+      ]
+    },
+    "ai_agent_dirs": [
+      "~/.claude",
+      "~/.codex"
+    ],
+    "skills_symlinks": [
+      {
+        "link": "~/.claude/skills/mac-reborn",
+        "target": "~/Workspace/mac-reborn/skills/mac-reborn",
+        "broken": false
+      }
+    ],
+    "launch_agents": [
+      {
+        "file": "~/Library/LaunchAgents/com.example.mac-reborn-weekly.plist",
+        "label": "com.example.mac-reborn-weekly",
+        "program_arguments": [
+          "$HOME/bin/sync-env"
+        ],
+        "disabled": false
+      }
+    ]
+  },
+  "ai_and_editors": {
+    "mcp_servers": [
+      {
+        "source": "claude_code",
+        "name": "context7",
+        "type": "http",
+        "url": "https://mcp.context7.com/mcp",
+        "command": null,
+        "args": null
+      }
+    ],
+    "editor_extensions": {
+      "vscode": [
+        "ms-python.python",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  },
+  "browser_extensions": {
+    "chrome": [
+      {
+        "id": "cjpalhdlnbpafiamejdnhcphjbkeiagm",
+        "name": "uBlock Origin",
+        "version": "1.62.0",
+        "profile": "Default"
+      }
+    ]
+  },
+  "clash": {
+    "detected": true,
+    "mixed_port": 7897,
+    "clients": [
+      {
+        "client": "clash_verge_rev",
+        "path": "~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev",
+        "mixed_port": 7897,
+        "safe_rule_files": [
+          "~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/dns_config.yaml",
+          "~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/Script.js"
+        ],
+        "subscriptions_or_node_profiles": [
+          {
+            "uid": "sub1",
+            "type": "remote",
+            "name": "Primary-Subscription",
+            "file": null
+          }
+        ]
+      }
+    ]
+  },
+  "network_and_fonts": {
+    "ssh_hosts": [
+      "github.com",
+      "dev-server"
+    ],
+    "custom_etc_hosts": [
+      "10.0.0.10 dev.internal"
+    ],
+    "user_font_families": [
+      "JetBrainsMonoNLNerdFont"
+    ]
+  },
+  "exported_configs": [
+    {
+      "category": "dotfile",
+      "source_path": "~/.zshrc",
+      "export_relpath": "dotfiles/.zshrc",
+      "redacted_lines": 1,
+      "executable": false
+    },
+    {
+      "category": "ai_config",
+      "source_path": "~/.claude/CLAUDE.md",
+      "export_relpath": "ai/claude/CLAUDE.md",
+      "redacted_lines": 0,
+      "executable": false
+    },
+    {
+      "category": "clash",
+      "source_path": "~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/Script.js",
+      "export_relpath": "clash/profiles/Script.js",
+      "redacted_lines": 0,
+      "executable": false
+    },
+    {
+      "category": "ssh_config",
+      "source_path": "~/.ssh/config",
+      "export_relpath": "ssh/config",
+      "redacted_lines": 0,
+      "executable": false
+    }
+  ],
+  "secrets_inventory": {
+    "note": "Path inventory only — mac-reborn never reads or stores secret file contents.",
+    "home_secrets": [
+      {
+        "path": "~/.ssh",
+        "category": "ssh_keys",
+        "kind": "directory",
+        "entries": [
+          "config",
+          "id_ed25519",
+          "id_ed25519.pub"
+        ],
+        "recommendation": "Password manager or direct transfer (chmod 700/600 on restore)"
+      }
+    ],
+    "workspace_secrets": [
+      {
+        "path": "~/Workspace/demo-app/.env.local",
+        "category": "workspace_env"
+      }
+    ],
+    "clash_profiles": [
+      {
+        "path": "~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles.yaml",
+        "category": "clash_remote_profile",
+        "name": "Primary-Subscription"
+      }
+    ]
+  },
+  "preferences": [
+    {
+      "domain": "com.apple.dock",
+      "key": "autohide",
+      "value": "1",
+      "description": "Auto-hide Dock"
+    },
+    {
+      "domain": "com.apple.finder",
+      "key": "ShowPathbar",
+      "value": "1",
+      "description": "Show path bar in Finder"
+    }
+  ]
+}

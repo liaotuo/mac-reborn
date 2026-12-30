@@ -35,6 +35,10 @@
             └─ 运行 `bash verify.sh` 输出 PASS / WARN / FAIL 验收报告
 ```
 
+## 产出示例
+
+可直接查看脱敏示例蓝图 [`examples/sample-blueprint/`](examples/sample-blueprint/)，包含 [`BOOTSTRAP.md`](examples/sample-blueprint/BOOTSTRAP.md)、[`PROMPT.md`](examples/sample-blueprint/PROMPT.md)、[`SECRETS_CHECKLIST.md`](examples/sample-blueprint/SECRETS_CHECKLIST.md) 与 [`verify.sh`](examples/sample-blueprint/verify.sh)。
+
 ## 快速开始（macOS）
 
 仅需 **Python 3.9+**（系统自带 Xcode CLT 的 Python 即可直接运行，无需安装任何 pip 依赖）。

@@ -1,0 +1,4 @@
+Host dev-server
+  HostName 10.0.0.10
+  User alex
+  IdentityFile $HOME/.ssh/id_ed25519
