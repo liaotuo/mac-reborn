@@ -169,7 +169,7 @@ class V03FeatureTests(unittest.TestCase):
             bp = Path(tmp) / "bp"
             (bp / "configs" / "clash").mkdir(parents=True)
             (bp / "BOOTSTRAP.md").write_text("# Clean\nNo secrets here.\n", encoding="utf-8")
-            (bp / "configs" / "clash" / "rules.yaml").write_text("rules:\n  - GEOIP,CN,DIRECT\n", encoding="utf-8")
+            (bp / "configs" / "clash" / "rules.yaml").write_text("secret: <REDACTED>\nrules:\n  - GEOIP,CN,DIRECT\n", encoding="utf-8")
             self.assertEqual(audit_blueprint(bp), [])
 
             # Inject a Clash credential leak and a GitHub token

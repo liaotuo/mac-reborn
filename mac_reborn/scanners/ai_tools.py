@@ -56,7 +56,7 @@ def _extract_codex_mcp_from_toml(path: Path, home: Path) -> list[dict[str, Any]]
     current: dict[str, Any] | None = None
 
     for line in clean_text.splitlines():
-        sec = re.match(r"^\s*\[mcp_servers\.([A-Za-z0-9_.-]+)\]\s*$", line)
+        sec = re.match(r"^\s*\[mcp_servers\.([A-Za-z0-9_-]+)\]\s*$", line)
         if sec:
             if current:
                 servers.append(current)

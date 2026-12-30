@@ -12,7 +12,7 @@ from mac_reborn.redaction import (
 
 # Clash proxy credential lines that should never appear unredacted inside configs/clash/
 CLASH_LEAK_PATTERN = re.compile(
-    r"^\s*(?:password|uuid|private-key|short-id|secret)\s*:\s*(?!<REDACTED>|\"\"|''|null|~|\s*$)(.+)$",
+    r"^\s*(?:password|uuid|private-key|short-id|secret)\s*:[ \t]+(?!<REDACTED>|\"<REDACTED>\"|'<REDACTED>'|\"\"|''|null|~|\s*$)(.+)$",
     re.IGNORECASE,
 )
 
