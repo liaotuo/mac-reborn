@@ -110,6 +110,16 @@ def _sample_manifest() -> dict:
                 }
             ],
         },
+        "exported_configs": [
+            {
+                "category": "dotfile",
+                "source_path": "~/.zshrc",
+                "export_relpath": "dotfiles/.zshrc",
+                "redacted_lines": 1,
+                "executable": False,
+                "content": 'export PATH="$HOME/bin:$PATH"\nexport MY_TOKEN=<REDACTED>\n',
+            }
+        ],
         "secrets_inventory": {
             "note": "Path inventory only",
             "home_secrets": [
@@ -135,15 +145,17 @@ class RendererTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "blueprint"
             written = write_blueprint(manifest, out)
-            names = {p.name for p in written}
+            top_names = {p.name for p in written if p.parent == out}
             self.assertEqual(
-                names,
+                top_names,
                 {"manifest.json", "Brewfile", "repos.json", "BOOTSTRAP.md", "SECRETS_CHECKLIST.md", "verify.sh"},
             )
+            self.assertTrue((out / "configs" / "dotfiles" / ".zshrc").is_file())
 
-            # Brewfile should be split out of manifest.json
+            # Brewfile & exported config content should be split out of manifest.json
             parsed_manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
             self.assertNotIn("brewfile", parsed_manifest["packages"]["homebrew"])
+            self.assertNotIn("content", parsed_manifest["exported_configs"][0])
 
             bootstrap = (out / "BOOTSTRAP.md").read_text(encoding="utf-8")
             self.assertIn("[HUMAN CHECKPOINT]", bootstrap)
@@ -151,6 +163,7 @@ class RendererTests(unittest.TestCase):
             self.assertIn("~/Workspace/demo", bootstrap)
             self.assertIn("CustomTool.app", bootstrap)
             self.assertIn("ln -sfn", bootstrap)
+            self.assertIn("configs/dotfiles/.zshrc", bootstrap)
 
             secrets_md = (out / "SECRETS_CHECKLIST.md").read_text(encoding="utf-8")
             self.assertIn("~/.ssh", secrets_md)

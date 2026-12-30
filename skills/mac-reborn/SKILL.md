@@ -33,6 +33,7 @@ When given a blueprint directory containing `BOOTSTRAP.md`:
 3. **Execute phase by phase, idempotently:**
    - Skip packages, runtimes, apps, repositories, and symlinks that already exist.
    - Before installing manual/direct-download apps or enabling old `LaunchAgents`, ask the user which ones they still want on the new machine (a fresh Mac is an opportunity to drop obsolete tools).
+   - When restoring sanitized files from `./configs/`, inspect any `<REDACTED>` placeholders with the user and expand `$HOME` to the new user's home directory inside `.plist` files before running `launchctl bootstrap`.
    - Never copy raw binary caches (`node_modules`, `DerivedData`, `android-sdk` binaries) — reinstall cleanly via package managers and SDK tools.
 4. **Verify before finishing:**
    - Run `bash verify.sh` in the blueprint directory.

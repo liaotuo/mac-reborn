@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -15,9 +16,28 @@ def write_blueprint(manifest: dict[str, Any], out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
-    # Extract Brewfile text to its own standalone file; keep manifest.json clean & diffable
+    # Extract Brewfile text and exported config contents out of manifest.json so JSON stays compact & diffable
     manifest_copy = copy.deepcopy(manifest)
     brewfile_text = manifest_copy.get("packages", {}).get("homebrew", {}).pop("brewfile", "")
+
+    exported_entries = manifest_copy.get("exported_configs", [])
+    configs_dir = out_dir / "configs"
+    if exported_entries:
+        if configs_dir.exists():
+            shutil.rmtree(configs_dir)
+        configs_dir.mkdir(parents=True, exist_ok=True)
+        for entry in exported_entries:
+            content = entry.pop("content", None)
+            if content is None:
+                continue
+            target = configs_dir / entry["export_relpath"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            if entry.get("executable"):
+                target.chmod(0o755)
+            written.append(target)
+    elif configs_dir.exists():
+        shutil.rmtree(configs_dir)
 
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(

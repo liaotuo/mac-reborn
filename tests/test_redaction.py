@@ -7,6 +7,7 @@ from mac_reborn.redaction import (
     portable_path,
     redact_command_args,
     redact_env_map,
+    redact_text_content,
     scrub_git_url,
 )
 
@@ -67,6 +68,33 @@ class RedactionTests(unittest.TestCase):
         self.assertEqual(cleaned[5], "$HOME/.config/app.json")
         self.assertNotIn("supersecret", " ".join(cleaned))
         self.assertNotIn("abc123", " ".join(cleaned))
+
+    def test_redact_text_content(self) -> None:
+        home = Path("/Users/alice")
+        raw = "\n".join(
+            [
+                'export PATH="/Users/alice/bin:$PATH"',
+                'export OPENAI_API_KEY="sk-proj-1234567890abcdef123456"',
+                'export PROXY_URL="https://alice:topsecret@proxy.example.com:8080"',
+                'export REF_KEY="$OTHER_VAR"',
+                "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+                "-----BEGIN OPENSSH PRIVATE KEY-----",
+                "b3BlbnNzaC1rZXktdjE=",
+                "-----END OPENSSH PRIVATE KEY-----",
+                "alias ll='ls -la'",
+            ]
+        ) + "\n"
+
+        cleaned, count = redact_text_content(raw, home=home)
+        self.assertGreaterEqual(count, 4)
+        self.assertIn('export PATH="$HOME/bin:$PATH"', cleaned)
+        self.assertIn('export REF_KEY="$OTHER_VAR"', cleaned)
+        self.assertIn("alias ll='ls -la'", cleaned)
+        self.assertIn("https://proxy.example.com:8080", cleaned)
+        self.assertNotIn("sk-proj-1234567890abcdef123456", cleaned)
+        self.assertNotIn("topsecret", cleaned)
+        self.assertNotIn("eyJhbGciOiJIUzI1NiJ9", cleaned)
+        self.assertNotIn("b3BlbnNzaC1rZXktdjE=", cleaned)
 
 
 if __name__ == "__main__":

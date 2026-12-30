@@ -17,6 +17,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         workspace_roots=workspace_roots,
         repo_max_depth=args.max_depth,
         include_preferences=not args.no_preferences,
+        export_configs=not args.no_export_configs,
     )
 
     out_dir = Path(args.output).expanduser().resolve()
@@ -26,6 +27,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     brew = pkgs["homebrew"]
     repos = manifest["repos"]
     dotfiles = manifest["dotfiles"]
+    exported = manifest.get("exported_configs", [])
+    redacted_total = sum(e.get("redacted_lines", 0) for e in exported)
     secrets = manifest["secrets_inventory"]
 
     print(f"mac-reborn v{__version__} — blueprint generated at: {out_dir}")
@@ -43,12 +46,19 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         f"{len(dotfiles['launch_agents'])} LaunchAgents"
     )
     print(
+        f"  Configs  : {len(exported)} sanitized files exported to configs/ "
+        f"({redacted_total} sensitive lines redacted)"
+    )
+    print(
         f"  Secrets  : {len(secrets['home_secrets'])} home locations, "
         f"{len(secrets['workspace_secrets'])} workspace .env/signing files (paths only — never read)"
     )
     print("  Files    :")
-    for path in written:
+    top_files = [p for p in written if p.parent == out_dir]
+    for path in top_files:
         print(f"    - {path.name}")
+    if exported:
+        print(f"    - configs/ ({len(exported)} files)")
     print("")
     print("Security reminder: Keep this output in a PRIVATE repo or encrypted drive, never public Git.")
     return 0
@@ -103,6 +113,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-preferences",
         action="store_true",
         help="Skip scanning macOS defaults preferences",
+    )
+    scan_p.add_argument(
+        "--no-export-configs",
+        action="store_true",
+        help="Do not export sanitized copies of dotfiles, personal scripts, and custom LaunchAgents to configs/",
     )
     scan_p.set_defaults(func=_cmd_scan)
 

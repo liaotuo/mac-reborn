@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -91,17 +92,30 @@ def _scan_mobile_and_containers(home: Path) -> dict[str, Any]:
     ]
     android_sdk = next((p for p in android_candidates if p.is_dir()), None)
 
-    avd_candidates = [
-        home / "Dev" / "android-avd",
-        home / ".android" / "avd",
-    ]
+    avd_candidates: list[Path] = []
+    env_avd = os.environ.get("ANDROID_AVD_HOME")
+    if env_avd:
+        avd_candidates.append(Path(env_avd).expanduser())
+    avd_candidates.extend(
+        [
+            home / "Dev" / "android-avd",
+            home / ".android" / "avd",
+        ]
+    )
     avds: list[str] = []
-    avd_dir_found = None
+    avd_dirs_found: list[str] = []
+    seen_dirs: set[Path] = set()
     for cand in avd_candidates:
-        if cand.is_dir():
-            avd_dir_found = cand
-            avds.extend(sorted(p.stem for p in cand.glob("*.ini")))
-            break
+        if not cand.is_dir():
+            continue
+        resolved = cand.resolve()
+        if resolved in seen_dirs:
+            continue
+        seen_dirs.add(resolved)
+        avd_dirs_found.append(portable_path(cand, home=home))
+        for ini in sorted(cand.glob("*.ini")):
+            if ini.stem not in avds:
+                avds.append(ini.stem)
 
     containers: dict[str, Any] = {}
     for tool, cmd in (
@@ -121,7 +135,8 @@ def _scan_mobile_and_containers(home: Path) -> dict[str, Any]:
                 if command_exists("adb") and run_cmd(["adb", "--version"]).stdout
                 else None
             ),
-            "avd_dir": portable_path(avd_dir_found, home=home) if avd_dir_found else None,
+            "avd_dir": avd_dirs_found[0] if avd_dirs_found else None,
+            "avd_dirs": avd_dirs_found,
             "avds": avds,
         },
         "containers": containers,

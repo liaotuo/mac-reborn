@@ -6,8 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from mac_reborn.scanners.configs import collect_exportable_configs
 from mac_reborn.scanners.dotfiles import scan_dotfiles
 from mac_reborn.scanners.repos import scan_repos
+from mac_reborn.scanners.runtimes import _scan_mobile_and_containers
 from mac_reborn.scanners.secrets import scan_secrets_inventory
 
 
@@ -118,6 +120,72 @@ class ScannerFixtureTests(unittest.TestCase):
             self.assertNotIn("secret-val", str(la))
             self.assertNotIn("should-not-appear", str(la))
             self.assertEqual(la["environment_variables"]["MY_SECRET_TOKEN"], "<REDACTED>")
+
+    def test_collect_exportable_configs_skips_binaries_npmrc_and_redacts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / ".zshrc").write_text(
+                f'export PATH="{home}/bin:$PATH"\nexport MY_API_TOKEN="ghp_abcdefghijklmnopqrstuvwx"\n',
+                encoding="utf-8",
+            )
+            # .npmrc must never be exported
+            (home / ".npmrc").write_text("//registry.npmjs.org/:_authToken=npm_secret\n", encoding="utf-8")
+
+            bin_dir = home / "scripts"
+            bin_dir.mkdir()
+            good_script = bin_dir / "hello.sh"
+            good_script.write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+            good_script.chmod(0o755)
+            # Binary file must be skipped
+            (bin_dir / "binary-tool").write_bytes(b"\x7fELF\x00\x01\x02\x03")
+
+            la_dir = home / "Library" / "LaunchAgents"
+            la_dir.mkdir(parents=True)
+            with (la_dir / "com.google.updater.plist").open("wb") as fh:
+                plistlib.dump({"Label": "com.google.updater", "Program": "/bin/true"}, fh)
+            with (la_dir / "com.lt.custom.plist").open("wb") as fh:
+                plistlib.dump(
+                    {
+                        "Label": "com.lt.custom",
+                        "ProgramArguments": [str(home / "scripts" / "hello.sh")],
+                        "EnvironmentVariables": {"SECRET_KEY": "do-not-export"},
+                    },
+                    fh,
+                )
+
+            exported = collect_exportable_configs(home=home)
+            by_rel = {e["export_relpath"]: e for e in exported}
+
+            self.assertIn("dotfiles/.zshrc", by_rel)
+            self.assertNotIn("dotfiles/.npmrc", by_rel)
+            self.assertIn("scripts/scripts/hello.sh", by_rel)
+            self.assertNotIn("scripts/scripts/binary-tool", by_rel)
+            self.assertIn("launchagents/com.lt.custom.plist", by_rel)
+            self.assertNotIn("launchagents/com.google.updater.plist", by_rel)
+
+            zshrc = by_rel["dotfiles/.zshrc"]
+            self.assertNotIn("ghp_abcdefghijklmnopqrstuvwx", zshrc["content"])
+            self.assertIn("$HOME/bin", zshrc["content"])
+            self.assertGreaterEqual(zshrc["redacted_lines"], 1)
+
+            plist_export = by_rel["launchagents/com.lt.custom.plist"]
+            self.assertNotIn("do-not-export", plist_export["content"])
+            self.assertIn("$HOME/scripts/hello.sh", plist_export["content"])
+
+    def test_scan_multi_dir_android_avds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            d1 = home / "Dev" / "android-avd"
+            d2 = home / ".android" / "avd"
+            d1.mkdir(parents=True)
+            d2.mkdir(parents=True)
+            (d1 / "HookAI_Lite_API_35.ini").write_text("avd.ini.encoding=UTF-8\n", encoding="utf-8")
+            (d2 / "hookai-overseas-qa.ini").write_text("avd.ini.encoding=UTF-8\n", encoding="utf-8")
+
+            res = _scan_mobile_and_containers(home)
+            android = res["android"]
+            self.assertEqual(android["avd_dirs"], ["~/Dev/android-avd", "~/.android/avd"])
+            self.assertEqual(android["avds"], ["HookAI_Lite_API_35", "hookai-overseas-qa"])
 
 
 if __name__ == "__main__":

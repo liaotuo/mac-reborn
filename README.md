@@ -23,7 +23,8 @@ Existing Mac (read-only scan)
        ├─ repos.json             # Workspace Git repos + dirty/unpushed warnings
        ├─ BOOTSTRAP.md           # Phased, idempotent runbook for an AI Agent
        ├─ SECRETS_CHECKLIST.md   # Path-only inventory of keys/.env/certs (NEVER contents)
-       └─ verify.sh              # Executable post-rebuild verification script
+       ├─ verify.sh              # Executable post-rebuild verification script
+       └─ configs/               # Sanitized dotfiles, small user scripts & custom LaunchAgents (secrets auto-redacted)
 
 Brand-New Mac
   └─ Install your preferred AI Agent + unlock secrets once

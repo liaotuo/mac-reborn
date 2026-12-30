@@ -221,12 +221,15 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
         lines.append("")
 
     android = runtimes.get("android", {})
-    if android.get("sdk_path") or android.get("avds"):
+    if android.get("sdk_path") or android.get("avds") or android.get("avd_dirs"):
         lines.append("### Android SDK & Emulator")
         if android.get("sdk_path"):
             lines.append(f"- SDK path: `{android['sdk_path']}` (install via Android Studio or `sdkmanager`, do not copy old binary SDK)")
-        if android.get("avd_dir") or android.get("avds"):
-            lines.append(f"- AVD directory: `{android.get('avd_dir')}` — recreate AVDs: {', '.join(f'`{a}`' for a in android.get('avds', []))}")
+        avd_dirs = android.get("avd_dirs") or ([android["avd_dir"]] if android.get("avd_dir") else [])
+        if avd_dirs or android.get("avds"):
+            dirs_str = ", ".join(f"`{d}`" for d in avd_dirs) if avd_dirs else "default"
+            avds_str = ", ".join(f"`{a}`" for a in android.get("avds", [])) or "(none)"
+            lines.append(f"- AVD directories: {dirs_str} — recreate AVDs: {avds_str}")
         lines.append("")
 
     containers = runtimes.get("containers", {})
@@ -290,6 +293,24 @@ def render_bootstrap_md(manifest: dict[str, Any], *, has_brewfile: bool = True) 
     if ai_dirs:
         lines.append("- AI agent directories detected: " + ", ".join(f"`{d}`" for d in ai_dirs))
     lines.append("")
+
+    exported_configs = manifest.get("exported_configs", [])
+    if exported_configs:
+        lines.extend(
+            [
+                f"### Sanitized Exported Configs (`./configs/`, {len(exported_configs)} files)",
+                "",
+                "These dotfiles, small user scripts, and custom LaunchAgents were exported with automatic secret redaction and `$HOME` normalization. Restore them after reviewing any `<REDACTED>` markers with the user (for `.plist` files, replace `$HOME` with the actual new `$HOME` path before `launchctl bootstrap`):",
+                "",
+                "| Exported File | Target Path | Category | Redacted Lines |",
+                "|---|---|---|---:|",
+            ]
+        )
+        for cfg in exported_configs:
+            lines.append(
+                f"| `configs/{cfg['export_relpath']}` | `{cfg['source_path']}` | `{cfg['category']}` | {cfg.get('redacted_lines', 0)} |"
+            )
+        lines.append("")
 
     skills_links = dotfiles.get("skills_symlinks", [])
     if skills_links:
